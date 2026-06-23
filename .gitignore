@@ -1,0 +1,13 @@
+# Build output image
+gentoo-minimal-root.img
+*.img
+
+# Downloaded stage3 tarball
+stage3.tar.xz
+*.tar.xz
+
+# Python caches
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*$py.class

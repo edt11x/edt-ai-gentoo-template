@@ -4,17 +4,43 @@
 
 set -e
 
-# Configuration
+# Default Configuration
 IMAGE_NAME="gentoo-minimal-root.img"
 IMAGE_SIZE="10G"
 MOUNT_DIR="/mnt/gentoo-minimal"
 QUBES_RELEASE="release4.3" # Default target branch for Qubes 4.3 compatibility
+
+show_help() {
+    echo "Usage: $(basename "$0") [options]"
+    echo ""
+    echo "Options:"
+    echo "  -h, --help         Show this help message and exit"
+    echo "  -r, --release VAL  Set Qubes Gentoo overlay branch/release (default: release4.3)"
+    echo "  -s, --size VAL     Set root image size (default: 10G)"
+    echo "  -n, --name VAL     Set output image name (default: gentoo-minimal-root.img)"
+    echo "  -m, --mount VAL    Set temporary mount directory (default: /mnt/gentoo-minimal)"
+    echo ""
+    echo "Note: Running the build process requires root/sudo privileges."
+}
+
+# Handle arguments
+while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+        -h|--help) show_help; exit 0 ;;
+        -r|--release) QUBES_RELEASE="$2"; shift 2 ;;
+        -s|--size) IMAGE_SIZE="$2"; shift 2 ;;
+        -n|--name) IMAGE_NAME="$2"; shift 2 ;;
+        -m|--mount) MOUNT_DIR="$2"; shift 2 ;;
+        *) echo "Unknown option: $1"; show_help; exit 1 ;;
+    esac
+done
 
 # Verify root privileges
 if [ "$EUID" -ne 0 ]; then
     echo "[-] Error: Please run this script with sudo or as root."
     exit 1
 fi
+
 
 echo "[*] Creating sparse image file: ${IMAGE_NAME} (${IMAGE_SIZE})..."
 truncate -s "${IMAGE_SIZE}" "${IMAGE_NAME}"
