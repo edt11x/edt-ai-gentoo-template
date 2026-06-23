@@ -1,0 +1,32 @@
+# Qubes OS Gentoo Minimal TemplateVM Portage package.use
+# Custom USE flags to ensure a minimal dependency tree and prevent desktop environment pull-ins.
+
+# Qubes Core Components
+app-emulation/qubes-core-agent systemd networking -passwordless-root
+app-emulation/qubes-gui-agent x11 -pulseaudio -gui-common
+app-emulation/qubes-db -static-libs
+
+# Core System Packages & Daemons
+sys-apps/systemd policykit pam elfutils -cryptsetup -gnuefi -boot -zstd
+sys-apps/dbus -X -debug
+sys-auth/polkit -pam -gtk -introspection -elogind
+sys-libs/pam -audit -filecaps
+sys-apps/util-linux -suid -udev
+
+# Python requirements for Qubes packages
+dev-lang/python sqlite ssl xml -bluetooth -gdbm -ncurses -tk
+dev-python/pycairo -X
+
+# Networking utilities
+net-misc/iputils -filecaps -arping -clockdiff -tracepath
+sys-apps/iproute2 -atm -elf -minimal -selinux
+
+# Security & Crypto
+dev-libs/openssl -asm
+net-misc/curl -http2 -ssl -brotli -zstd
+
+# Misc system library overrides to minimize dependencies
+sys-libs/zlib -minizip
+media-libs/libpng -apng
+x11-libs/libxcb -doc
+x11-libs/libX11 -doc

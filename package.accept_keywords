@@ -1,0 +1,9 @@
+# Allow testing versions (~amd64) for Qubes OS integration packages to ensure compatibility with Qubes 4.3 features.
+app-emulation/qubes-db ~amd64
+app-emulation/qubes-core-qrexec ~amd64
+app-emulation/qubes-core-agent ~amd64
+app-emulation/qubes-gui-agent ~amd64
+app-emulation/qubes-utils ~amd64
+app-emulation/qubes-gui-common ~amd64
+app-emulation/qubes-menus ~amd64
+app-emulation/qubes-libvchan ~amd64
