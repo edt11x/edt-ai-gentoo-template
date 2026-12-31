@@ -51,7 +51,7 @@ qvm-run gentoo-xfce xfce4-terminal
 In the template terminal:
 ```
 sudo emerge --sync                       # webrsync via the updates proxy
-sudo emerge --ask --oneshot app-misc/neofetch    # or app-misc/hello-style small package, e.g. app-misc/tree
+sudo emerge --ask --oneshot app-text/tree      # small test package
 sudo emerge --ask --verbose --update --deep --newuse @world
 ```
 For bigger compiles, give the template more memory and vCPUs first (in dom0, with the template shut down):
