@@ -118,6 +118,18 @@ edit("scripts/package.use/xfce-qubes", lambda t: t.replace("passwordless-root\n"
 CPU = r'''echo " --> CPU_FLAGS_X86 for the build machine"
 chrootCmd "${INSTALL_DIR}" 'command -v cpuid2cpuflags >/dev/null && echo "*/* $(cpuid2cpuflags)" > /etc/portage/package.use/00cpu-flags || true'
 
+echo " --> Portage through the Qubes updates proxy (templates have no direct network)"
+cat >> "${INSTALL_DIR}/etc/portage/make.conf" << 'EOF'
+
+# Qubes TemplateVM: downloads go through the updates proxy (qubes-updates-proxy).
+http_proxy="http://127.0.0.1:8082/"
+https_proxy="http://127.0.0.1:8082/"
+# Build flags: generic -O2 so the template runs on any x86-64 machine.
+# MAKEOPTS is unset on purpose: Portage then uses the VM's vCPU count.
+EOF
+# rsync cannot use the HTTP proxy; sync the Gentoo tree with webrsync over HTTPS
+sed -i 's/^sync-type = .*/sync-type = webrsync/' "${INSTALL_DIR}/etc/portage/repos.conf/gentoo.conf"
+
 echo " --> Fix permissions"
 '''
 edit("scripts/09_cleanup.sh", lambda t: t.replace('echo " --> Fix permissions"\n', CPU, 1))

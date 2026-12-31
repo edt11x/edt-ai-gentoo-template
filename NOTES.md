@@ -30,3 +30,4 @@ Working state for resuming the build. The build runs in the `personal` qube.
 - Attempt 5 reached 04_install_qubes (~28 min). Debug chroot: all 9 Qubes packages now compile (EAPI 8, -Werror/C23 relaxed via scripts/portage-bashrc, util-macros + lsb-release).
 - Attempt 6 (full build) started; next: verify RPM, stage for dom0, README.
 13. scripts/portage-bashrc: -std=gnu17, relaxed -Werror for app-emulation/qubes-*; util-macros + lsb-release in package list
+14. Template make.conf: http(s)_proxy=127.0.0.1:8082 (Qubes updates proxy); gentoo repo sync-type = webrsync
