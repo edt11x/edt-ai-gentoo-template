@@ -37,9 +37,9 @@ builder-gentoo (`scripts/patch-builder-gentoo.py`), then runs `./qb -t gentoo-xf
 ## Install (dom0)
 Copy the RPM from the build qube (here `personal`) to dom0 and install it. The RPM is not signed with a Qubes key, so add `--nogpgcheck`:
 ```
-qvm-run --pass-io personal 'cat /home/user/QubesIncoming-gentoo/RPMFILE' > ~/RPMFILE
-sha256sum ~/RPMFILE          # compare with the .sha256 file next to the RPM
-sudo qvm-template install --nogpgcheck ~/RPMFILE
+qvm-run --pass-io personal 'cat /home/user/QubesIncoming-gentoo/qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm' > ~/qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm
+sha256sum ~/qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm          # compare with the .sha256 file next to the RPM
+sudo qvm-template install --nogpgcheck ~/qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm
 qvm-template list --installed | grep gentoo
 ```
 
@@ -69,7 +69,7 @@ Then restart the template. If `df -h /` inside it still shows the old size, run 
 ```
 qvm-shutdown --wait gentoo-xfce
 sudo qvm-template remove gentoo-xfce     # remove any AppVMs based on it first
-rm ~/RPMFILE
+rm ~/qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm
 ```
 
 ## Files

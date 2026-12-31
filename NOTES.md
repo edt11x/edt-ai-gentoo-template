@@ -28,11 +28,13 @@ Working state for resuming the build. The build runs in the `personal` qube.
 
 ## Status / next
 - Attempt 5 reached 04_install_qubes (~28 min). Debug chroot: all 9 Qubes packages now compile (EAPI 8, -Werror/C23 relaxed via scripts/portage-bashrc, util-macros + lsb-release).
-- Attempt 6 (full build) started; next: verify RPM, stage for dom0, README.
+- Attempt 6 succeeded (see Result).
 13. scripts/portage-bashrc: -std=gnu17, relaxed -Werror for app-emulation/qubes-*; util-macros + lsb-release in package list
 14. Template make.conf: http(s)_proxy=127.0.0.1:8082 (Qubes updates proxy); gentoo repo sync-type = webrsync
 15. CPU flags file written straight from cpuid2cpuflags; no duplicate binrepos entry; qubes-overlay-update in /usr/sbin (/usr/local is emptied during qubeize)
 
 ## Result (attempt 6, Dec 31 2026)
 - Full build 79 min; RPM qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm (2.37 GB), root 20G with 7.7G used
-- Fixes 15 applied to the built root.img by hand and the RPM re-packed with "qb template build" (prep skipped); the patch scripts carry the same fixes for future builds
+- Fix 15 applied to the built root.img and the RPM re-packed (build stage only, done 17:22 EST); the patch scripts carry the same fixes for future builds
+- Staged for dom0: /home/user/QubesIncoming-gentoo/qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm (sha256 8df12f75a6fbc270cf1d71a60354e0aa23461819d8e9ed98da05db7dfe0de8dc)
+- Next: Edward installs in dom0 and tests (GUI, qrexec, emerge via the updates proxy)
