@@ -51,7 +51,7 @@ ACCEPT_LICENSE="*"
 FEATURES="\${FEATURES} getbinpkg"
 EOF
         mkdir -p "${INSTALLDIR}/etc/portage/binrepos.conf"
-        cat > "${INSTALLDIR}/etc/portage/binrepos.conf/gentoobinhost.conf" << EOF
+        ls "${INSTALLDIR}"/etc/portage/binrepos.conf/*.conf >/dev/null 2>&1 || cat > "${INSTALLDIR}/etc/portage/binrepos.conf/gentoobinhost.conf" << EOF
 [gentoobinhost]
 priority = 1
 sync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64
@@ -89,8 +89,8 @@ BRANCH_LINE = '    echo "sync-git-clone-extra-opts = --branch ${QUBES_OVERLAY_BR
 SYNC_OLD = '    chrootCmd "${CHROOT_DIR}" "emaint sync -r qubes"\n'
 SYNC_NEW = SYNC_OLD + (
     '    # edt patch: make the 4.2 overlay usable on current Gentoo\n'
-    '    install -m 0755 "${TEMPLATE_CONTENT_DIR}/qubes-overlay-update" "${CHROOT_DIR}/usr/local/sbin/qubes-overlay-update"\n'
-    '    chrootCmd "${CHROOT_DIR}" "/usr/local/sbin/qubes-overlay-update"\n'
+    '    install -m 0755 "${TEMPLATE_CONTENT_DIR}/qubes-overlay-update" "${CHROOT_DIR}/usr/sbin/qubes-overlay-update"\n'
+    '    chrootCmd "${CHROOT_DIR}" "/usr/sbin/qubes-overlay-update"\n'
     '    install -m 0644 "${TEMPLATE_CONTENT_DIR}/portage-bashrc" "${CHROOT_DIR}/etc/portage/bashrc"\n')
 def dist(t):
     t = sub1(r"setPortageProfile\(\) \{.*?\n\}\n", PROFILE_FN, t)
@@ -116,7 +116,7 @@ edit("scripts/package.use/xfce-qubes", lambda t: t.replace("passwordless-root\n"
 
 # 5. 09_cleanup: CPU flags for this machine
 CPU = r'''echo " --> CPU_FLAGS_X86 for the build machine"
-chrootCmd "${INSTALL_DIR}" 'command -v cpuid2cpuflags >/dev/null && echo "*/* $(cpuid2cpuflags)" > /etc/portage/package.use/00cpu-flags || true'
+chrootCmd "${INSTALL_DIR}" 'command -v cpuid2cpuflags >/dev/null && cpuid2cpuflags > /etc/portage/package.use/00cpu-flags || true'
 
 echo " --> Portage through the Qubes updates proxy (templates have no direct network)"
 cat >> "${INSTALL_DIR}/etc/portage/make.conf" << 'EOF'

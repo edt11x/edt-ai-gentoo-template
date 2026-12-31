@@ -31,3 +31,8 @@ Working state for resuming the build. The build runs in the `personal` qube.
 - Attempt 6 (full build) started; next: verify RPM, stage for dom0, README.
 13. scripts/portage-bashrc: -std=gnu17, relaxed -Werror for app-emulation/qubes-*; util-macros + lsb-release in package list
 14. Template make.conf: http(s)_proxy=127.0.0.1:8082 (Qubes updates proxy); gentoo repo sync-type = webrsync
+15. CPU flags file written straight from cpuid2cpuflags; no duplicate binrepos entry; qubes-overlay-update in /usr/sbin (/usr/local is emptied during qubeize)
+
+## Result (attempt 6, Dec 31 2026)
+- Full build 79 min; RPM qubes-template-gentoo-xfce-4.3.0-202612312023.noarch.rpm (2.37 GB), root 20G with 7.7G used
+- Fixes 15 applied to the built root.img by hand and the RPM re-packed with "qb template build" (prep skipped); the patch scripts carry the same fixes for future builds

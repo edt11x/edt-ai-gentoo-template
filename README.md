@@ -1,93 +1,85 @@
-# Qubes OS Minimal Gentoo TemplateVM Builder
+# Gentoo TemplateVM for Qubes OS R4.3 (gentoo-xfce)
 
-This repository contains the necessary configuration files and an automated bootstrapping script to create a highly optimized, lightweight **Minimal Gentoo TemplateVM** for **Qubes OS R4.3** (with compatibility options for R4.2).
+Builds an installable Qubes R4.3 template RPM, `qubes-template-gentoo-xfce-4.3.0-<timestamp>.noarch.rpm`.
+It uses the official [qubes-builderv2](https://github.com/QubesOS/qubes-builderv2) with its Gentoo plugin
+([qubes-builder-gentoo](https://github.com/QubesOS/qubes-builder-gentoo)) and the
+[Qubes Gentoo overlay](https://github.com/fepitre/qubes-gentoo) (branch `release4.2`).
 
-Gentoo community templates have historically been resource-heavy because they build the toolchain into the VM. By enforcing a **minimal profile** and custom USE flags, this setup removes desktop environments, unused libraries, and massive compilation dependencies while preserving core Qubes OS integration.
+Neither the plugin nor the overlay is maintained for current Gentoo or Qubes 4.3 (they were last updated in Nov 2023 and Dec 2024). This repo
+patches them at build time instead of forking. See `NOTES.md` for the full list of fixes. Qubes publishes no Gentoo
+template for R4.3, in either the official or the community repos.
 
-## Repository Contents
+## What you get
+- The Gentoo `default/linux/amd64/23.0/desktop/systemd` profile with the Qubes 4.2 agents (qrexec, qubesdb, GUI agent with Xfce
+  integration, core agent with networking, split-gpg, img/pdf converters). The 4.2 agents run on R4.3.
+- `xfce4-terminal`, Thunar, `firefox-bin`, vim, git, gentoolkit and `cpuid2cpuflags`.
+- Portage set up for use inside the template:
+  - The Gentoo tree syncs with **webrsync** through the Qubes updates proxy (`http(s)_proxy=127.0.0.1:8082` in `make.conf`).
+  - The official signed Gentoo **binary package host** is enabled (`FEATURES=getbinpkg`, `/etc/portage/binrepos.conf`), so most
+    packages install as binaries. Packages whose USE flags differ from the binhost's are compiled locally.
+  - The `qubes` overlay has `auto-sync = no`. To update it, run `sudo qubes-overlay-update --sync`, which re-applies the compatibility fixes.
+  - `/etc/portage/bashrc` relaxes -Werror and C23 errors for the `app-emulation/qubes-*` packages only.
+  - `CPU_FLAGS_X86` is set for the build machine's CPU. CFLAGS stay at a generic `-O2 -pipe`. MAKEOPTS is unset, so Portage uses the VM's vCPU count.
+- Root volume: **20 GiB** (sparse). You can grow it, see below.
 
-*   [`make.conf`](file:///home/user/files/home/edt-ai-gentoo-template/make.conf): Portage compiler configuration optimized for size, performance, systemd, and basic virtualization.
-*   [`package.use`](file:///home/user/files/home/edt-ai-gentoo-template/package.use): USE flag overrides to strip packages down to their core dependencies.
-*   [`package.accept_keywords`](file:///home/user/files/home/edt-ai-gentoo-template/package.accept_keywords): Allows installation of testing (~amd64) Qubes OS integration packages to ensure compatibility with R4.3.
-*   [`repos.conf`](file:///home/user/files/home/edt-ai-gentoo-template/repos.conf): Sets up Portage to fetch the official Gentoo tree and the official [`qubes-gentoo`](https://github.com/QubesOS/qubes-gentoo) overlay.
-*   [`bootstrap_gentoo_minimal.sh`](file:///home/user/files/home/edt-ai-gentoo-template/bootstrap_gentoo_minimal.sh): Bash script that automates the creation, mount, installation, and cleanup of the template root image.
+## Build (in a Fedora qube, ~1-2 h with 2 vCPUs)
+```
+git clone https://github.com/edt11x/edt-ai-gentoo-template.git
+cd edt-ai-gentoo-template
+./scripts/build.sh            # work dir: ~/gentoo-build (override with WORK=...)
+```
+The build needs sudo, Docker, and about 35 GB free in /home. `build.sh` installs the builder dependencies with dnf. In an AppVM these are lost on
+reboot, and `build.sh` reinstalls them. It also points Docker's data-root at `~/gentoo-build/docker-data`, because an AppVM's root fs is small and
+not persistent. It patches qubes-builderv2 (`scripts/patch-qubes-builderv2.py`, sparse copy-out of the root image) and
+builder-gentoo (`scripts/patch-builder-gentoo.py`), then runs `./qb -t gentoo-xfce template prep build`. The RPM ends up in
+`~/gentoo-build/qubes-builderv2/artifacts/templates/rpm/`.
 
----
+## Install (dom0)
+Copy the RPM from the build qube (here `personal`) to dom0 and install it. The RPM is not signed with a Qubes key, so add `--nogpgcheck`:
+```
+qvm-run --pass-io personal 'cat /home/user/QubesIncoming-gentoo/RPMFILE' > ~/RPMFILE
+sha256sum ~/RPMFILE          # compare with the .sha256 file next to the RPM
+sudo qvm-template install --nogpgcheck ~/RPMFILE
+qvm-template list --installed | grep gentoo
+```
 
-## Architectural Rationale
+## Test
+```
+qvm-start gentoo-xfce
+qvm-run gentoo-xfce xfce4-terminal
+```
+In the template terminal:
+```
+sudo emerge --sync                       # webrsync via the updates proxy
+sudo emerge --ask --oneshot app-misc/neofetch    # or app-misc/hello-style small package, e.g. app-misc/tree
+sudo emerge --ask --verbose --update --deep --newuse @world
+```
+For bigger compiles, give the template more memory and vCPUs first (in dom0, with the template shut down):
+`qvm-prefs gentoo-xfce memory 4000; qvm-prefs gentoo-xfce maxmem 8000; qvm-prefs gentoo-xfce vcpus 4`.
 
-### 1. Stripped-Down Global USE Flags (`USE="-*"`)
-By disabling all Portage default USE flags globally (`USE="-*"`) and selectively white-listing only critical features (like `systemd`, `ssl`, `network`, `python`), we prevent packages from pulling in massive desktop-environment suites (like Gnome/KDE libraries), audio daemons (Pulseaudio/Pipewire), or graphical libraries unless specifically requested.
+Make a test AppVM from the template: `qvm-create --template gentoo-xfce --label green gentoo-test && qvm-run gentoo-test xfce4-terminal`.
 
-### 2. Modern systemd Base with Merged-Usr
-We use the modern Gentoo `systemd/merged-usr` stage3 tarball. Qubes OS R4.3 relies heavily on systemd features for inter-VM communication and initialization. Using a native systemd stage3 prevents transition glitches and simplifies agent service configuration.
+## Grow the root volume (dom0)
+```
+qvm-volume resize gentoo-xfce:root 40GiB
+```
+Then restart the template. If `df -h /` inside it still shows the old size, run `sudo /usr/lib/qubes/resize-rootfs` (or `sudo resize2fs` on the root device).
 
-### 3. Overlay Git Branches
-To support Qubes OS 4.3, we clone the `release4.3` branch of the `qubes-gentoo` repository. If a specific package has not yet been fully updated, the script automatically falls back to `release4.2` while retaining the target keywords.
+## Uninstall (dom0)
+```
+qvm-shutdown --wait gentoo-xfce
+sudo qvm-template remove gentoo-xfce     # remove any AppVMs based on it first
+rm ~/RPMFILE
+```
 
----
-
-## How to Build the TemplateVM Image
-
-### Prerequisites
-*   A Fedora or Debian AppVM with networking enabled (to sync the Gentoo mirrors and overlays).
-*   At least **15 GB** of free space in the build VM.
-*   Root privileges (`sudo`).
-
-### Build Steps
-
-1.  **Grant Executable Permissions:**
-    ```bash
-    chmod +x bootstrap_gentoo_minimal.sh
-    ```
-
-2.  **Run the Bootstrapper:**
-    ```bash
-    sudo ./bootstrap_gentoo_minimal.sh
-    ```
-    This script will:
-    *   Create a sparse file `gentoo-minimal-root.img` formatted with ext4.
-    *   Query Gentoo mirrors and download the latest stable systemd stage3 tarball.
-    *   Extract the stage3 tarball into the mounted image filesystem.
-    *   Copy the optimized Portage config files from this repository into the image.
-    *   Clone the official `qubes-gentoo` overlay repository matching the Qubes 4.3 branch.
-    *   Chroot into the image, synchronize Portage, compile the Qubes core/GUI agent packages, configure systemd services, and create the default Qubes VM `user` account.
-    *   Perform a thorough cleanup of distfiles, logs, and build temp directories.
-
-3.  **Compress and Prepare the Image:**
-    Once the builder successfully exits, compress the raw image:
-    ```bash
-    tar -czvf gentoo-minimal-root.tar.gz gentoo-minimal-root.img
-    ```
-
----
-
-## How to Import into Qubes OS Dom0
-
-To load the built minimal template into your Qubes OS environment:
-
-1.  **Transfer the archive to dom0** (run from dom0):
-    ```bash
-    qvm-run --pass-io <build-vm> 'cat /path/to/gentoo-minimal-root.tar.gz' > ~/gentoo-minimal-root.tar.gz
-    ```
-
-2.  **Extract the root image in dom0:**
-    ```bash
-    tar -xzvf ~/gentoo-minimal-root.tar.gz
-    ```
-
-3.  **Define and populate the new TemplateVM:**
-    Create a new TemplateVM based on the image (using dummy kernel or custom kernel settings depending on your preference):
-    ```bash
-    qvm-create --template --label purple gentoo-minimal
-    # Import the custom root image file into the template's system volume
-    qvm-volume import gentoo-minimal:root ~/gentoo-minimal-root.img
-    ```
-
-4.  **Configure Preferences:**
-    Ensure the template is properly flagged to use the standard PV kernel/virtmode settings matching Qubes 4.3 defaults.
-
----
-
-## Post-Install Tips (Inside the Template VM)
-If you need to install additional packages inside the VM later, make sure to temporarily increase the VM's memory limit (minimum **4GB to 8GB** RAM) in the Qube Settings before running compilation tasks. You can scale it back down to a minimal footprint once the `emerge` is complete.
+## Files
+| Path | Purpose |
+|---|---|
+| `builder.yml` | qubes-builderv2 config (gentoo-xfce, docker executor, 20G root) |
+| `scripts/build.sh` | end-to-end build |
+| `scripts/patch-builder-gentoo.py` | modernises builder-gentoo for current Gentoo |
+| `scripts/patch-qubes-builderv2.py` | sparse copy-out of `*.img` from the docker executor |
+| `scripts/qubes-overlay-update` | fixes the Qubes overlay (also installed in the template) |
+| `scripts/portage-bashrc` | template `/etc/portage/bashrc` |
+| `NOTES.md` | fixes applied and build state |
+| `legacy/` | the earlier (never run) loop-image bootstrap approach |
