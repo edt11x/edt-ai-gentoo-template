@@ -1,0 +1,16 @@
+include:
+  - example-configs/gentoo.yml
+
+# Only build the Xfce flavor (Qubes GUI agent + Xfce apps)
+templates:
+  - gentoo-xfce:
+      dist: gentoo
+      flavor: xfce
+      timeout: 86400
+
+template-root-size: "20G"
+
+executor:
+  type: docker
+  options:
+    image: "qubes-builder-fedora:latest"

@@ -1,0 +1,28 @@
+#!/bin/bash
+# qubes-overlay-update: make the Qubes Gentoo overlay (fepitre/qubes-gentoo,
+# branch release4.2 - there is no release4.3 branch; last updated Dec 2024)
+# usable on current Gentoo.
+#   qubes-overlay-update          re-apply fixes only
+#   qubes-overlay-update --sync   pull the overlay first, then re-apply fixes
+# The overlay has auto-sync = no, so a plain "emerge --sync" leaves it alone.
+set -e
+REPO=/var/db/repos/qubes
+if [ "$1" = "--sync" ]; then
+    emaint sync -r qubes
+fi
+grep -q '^masters' "$REPO/metadata/layout.conf" 2>/dev/null || echo 'masters = gentoo' >> "$REPO/metadata/layout.conf"
+find "$REPO" -type f \( -name '*.ebuild' -o -name '*.ebuild.*' \) | while read -r f; do
+    # Current Gentoo eclasses (distutils-r1, python-*) need EAPI 8
+    sed -i -E 's/^EAPI=["]?7["]?$/EAPI=8/' "$f"
+    # Allow current Gentoo Python (overlay stops at python3_13; Gentoo default is 3.14)
+    sed -i -E 's/python3_\{([0-9]+)\.\.1[0-3]\}/python3_{\1..14}/' "$f"
+    # distutils-r1 now requires DISTUTILS_USE_PEP517; these ebuilds install with make
+    if grep -q 'distutils-r1' "$f" && ! grep -q DISTUTILS_USE_PEP517 "$f"; then
+        sed -i -E '0,/^inherit /s//DISTUTILS_USE_PEP517=no\ninherit /' "$f"
+    fi
+done
+for d in "$REPO"/*/*/; do
+    e=$(ls "$d"*.ebuild 2>/dev/null | head -1) || true
+    if [ -n "$e" ]; then (cd "$d" && FEATURES="-sign" ebuild "$(basename "$e")" manifest >/dev/null); fi
+done
+echo "qubes overlay patched"
