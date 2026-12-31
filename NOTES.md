@@ -27,5 +27,6 @@ Working state for resuming the build. The build runs in the `personal` qube.
 12. Sparse copy-out patch for root.img
 
 ## Status / next
-- Attempt 5 got through stage3 + world (desktop profile) + Xfce packages in ~28 min, then failed in 04_install_qubes on EAPI 7 (fixed by 7).
-- Next: confirm the Qubes packages compile in debug-root, then rerun scripts/build.sh.
+- Attempt 5 reached 04_install_qubes (~28 min). Debug chroot: all 9 Qubes packages now compile (EAPI 8, -Werror/C23 relaxed via scripts/portage-bashrc, util-macros + lsb-release).
+- Attempt 6 (full build) started; next: verify RPM, stage for dom0, README.
+13. scripts/portage-bashrc: -std=gnu17, relaxed -Werror for app-emulation/qubes-*; util-macros + lsb-release in package list

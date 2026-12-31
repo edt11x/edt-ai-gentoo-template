@@ -90,7 +90,8 @@ SYNC_OLD = '    chrootCmd "${CHROOT_DIR}" "emaint sync -r qubes"\n'
 SYNC_NEW = SYNC_OLD + (
     '    # edt patch: make the 4.2 overlay usable on current Gentoo\n'
     '    install -m 0755 "${TEMPLATE_CONTENT_DIR}/qubes-overlay-update" "${CHROOT_DIR}/usr/local/sbin/qubes-overlay-update"\n'
-    '    chrootCmd "${CHROOT_DIR}" "/usr/local/sbin/qubes-overlay-update"\n')
+    '    chrootCmd "${CHROOT_DIR}" "/usr/local/sbin/qubes-overlay-update"\n'
+    '    install -m 0644 "${TEMPLATE_CONTENT_DIR}/portage-bashrc" "${CHROOT_DIR}/etc/portage/bashrc"\n')
 def dist(t):
     t = sub1(r"setPortageProfile\(\) \{.*?\n\}\n", PROFILE_FN, t)
     t = sub1(r'    if \[ -n "\$RELEASE" \] && \[\[ \$RELEASE.*?\n    fi\n', BRANCH_LINE, t)
@@ -104,10 +105,11 @@ def dist(t):
     return t
 edit("scripts/distribution.sh", dist)
 shutil.copy(HERE / "qubes-overlay-update", src / "scripts/qubes-overlay-update")
+shutil.copy(HERE / "portage-bashrc", src / "scripts/portage-bashrc")
 
 # 4. package lists / USE flags (xfce flavor)
 edit("scripts/packages_xfce.list", lambda t: t.replace("www-client/firefox\n", "www-client/firefox-bin\n")
-     .replace("mail-client/thunderbird\n", "") + "\n# Portage helpers\napp-portage/gentoolkit\napp-portage/cpuid2cpuflags\n")
+     .replace("mail-client/thunderbird\n", "") + "\n# Portage helpers\napp-portage/gentoolkit\napp-portage/cpuid2cpuflags\n# needed to build qubes-gui-agent\nx11-misc/util-macros\nsys-apps/lsb-release\n")
 edit("scripts/packages_qubes_xfce.list", lambda t: re.sub(r"app-emulation/qubes-thunderbird\n?", "", t))
 edit("scripts/package.use/xfce", lambda t: t.replace("# required by Gnome related packages\n*/* ruby_targets_ruby27\n", ""))
 edit("scripts/package.use/xfce-qubes", lambda t: t.replace("passwordless-root\n", "passwordless-root pandoc-bin\n") + "app-emulation/qubes-* pandoc-bin\n# match the binhost build (avoids compiling openblas)\nsci-libs/openblas cpudetection\n")

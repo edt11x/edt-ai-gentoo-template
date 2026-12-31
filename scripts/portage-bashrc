@@ -1,0 +1,15 @@
+# /etc/portage/bashrc (edt-ai-gentoo-template)
+# The Qubes 4.2 sources predate GCC 14/15 (C23 default, stricter errors) and
+# build with -Werror, so relax that for app-emulation/qubes-* only.
+if [[ ${CATEGORY} == app-emulation && ${PN} == qubes-* ]]; then
+    CFLAGS="${CFLAGS} -std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration"
+    export CFLAGS
+fi
+post_src_prepare() {
+    if [[ ${CATEGORY} == app-emulation && ${PN} == qubes-* ]]; then
+        # drop a bare -Werror (keep -Werror=foo)
+        find "${S}" -type f \( -name 'Makefile*' -o -name '*.mk' -o -name 'configure.ac' -o -name 'meson.build' \) \
+            -exec sed -i -E 's/-Werror([[:space:]"]|$)/\1/g' {} + 2>/dev/null
+        einfo "edt: relaxed -Werror for ${PN}"
+    fi
+}
